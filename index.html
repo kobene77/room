@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bedroom walkthrough</title>
+<meta name="claude:search" content="An interactive 3D walkthrough of a small 10 by 10 foot bedroom with a single bed, cupboard, desk with laptop and charger, book shelf, window, door and standing fan. Walk around in first person with the keyboard and mouse or touch, jump to viewpoints, open the door, switch the fan on, or view the room as a cutaway dollhouse. The sky, rain and light outside the window follow the current weather in Teluk Intan, and an LCD alarm clock on the desk shows the live local time, outdoor temperature and humidity. Click any object to zoom in on it, flip the light switch or socket switches, and pin up to 20 sticky notes on the to-do board. Built with three.js, like a virtual room tour.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--panel:light-dark(rgba(255,251,244,.93),rgba(20,26,36,.9));--ink:light-dark(#1d2330,#f1ece2);--muted:light-dark(#545b69,#aeb6c3);--accent:#2f5d9c;--wood:#8a5a3b;--line:light-dark(rgba(29,35,48,.14),rgba(241,236,226,.16))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#bcd4ea;color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow:hidden}
+#c{position:fixed;inset:0;width:100vw;height:100vh;display:block;touch-action:none;outline:none}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.18);backdrop-filter:blur(6px)}
+#bar{position:fixed;top:16px;left:16px;padding:14px 16px;max-width:min(360px,calc(100vw - 32px))}
+h1{margin:0;font-size:24px;line-height:1.1;font-weight:800}
+#bar p{margin:4px 0 12px;color:var(--muted);font-size:14px}
+#wx{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);display:grid;gap:2px}
+#wx b{font-size:15px}#wx span{font-size:13px;color:var(--muted)}
+button{font:inherit;font-size:15px;font-weight:700;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:focus-visible{outline:3px solid #f2a93b;outline-offset:2px}
+button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.modes{display:flex;gap:8px}
+#spots{position:fixed;left:16px;bottom:16px;right:16px;display:flex;flex-wrap:wrap;gap:8px;pointer-events:none}
+#spots button{pointer-events:auto}
+#look{position:fixed;left:50%;top:calc(50% + 22px);transform:translateX(-50%);padding:6px 12px;font-size:14px;font-weight:700;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .15s}
+#look.on{opacity:1}
+#ibar{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:8px;max-width:calc(100vw - 32px)}
+#ibar button{white-space:nowrap}body.zoomed #spots{display:none}
+#ibar div{display:grid;line-height:1.25;padding-right:4px}#ibar b{font-size:16px}#itip{font-size:13px;color:var(--muted)}#iuse{background:var(--accent);border-color:var(--accent);color:#fff}
+#cross{position:fixed;left:50%;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px rgba(0,0,0,.45);pointer-events:none}
+#start{position:fixed;inset:0;display:grid;place-items:center;background:rgba(18,22,30,.45);padding:16px}
+#start .panel{padding:22px 24px;max-width:440px}
+#start h2{margin:0 0 6px;font-size:28px;line-height:1.1}
+#start ul{margin:10px 0 18px;padding:0;list-style:none;display:grid;gap:6px;font-size:15px}
+kbd{display:inline-block;min-width:26px;padding:1px 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;font:700 13px Manrope,sans-serif;text-align:center}
+#go{background:var(--accent);border-color:var(--accent);color:#fff;width:100%}
+#pad{position:fixed;right:16px;bottom:76px;display:none;grid-template-columns:repeat(3,56px);grid-template-rows:repeat(2,56px);gap:6px}
+#pad button{padding:0;font-size:20px;touch-action:none}
+#pad [data-k=f]{grid-column:2}#pad [data-k=l]{grid-column:1;grid-row:2}#pad [data-k=b]{grid-column:2;grid-row:2}#pad [data-k=r]{grid-column:3;grid-row:2}
+.touch-only{display:none}@media(pointer:coarse){#pad{display:grid}.desk-only{display:none}.touch-only{display:list-item}}
+#load{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:14px 20px;font-weight:700}
+#hint{position:fixed;right:16px;top:16px;padding:8px 12px;font-size:13px;color:var(--muted);max-width:260px}
+#noteDlg{position:fixed;inset:0;display:grid;place-items:center;background:rgba(18,22,30,.5);padding:16px;z-index:5}
+#noteForm{width:min(400px,100%);padding:20px;display:grid;gap:12px}
+#noteForm h2{margin:0;font-size:24px;line-height:1.1}
+#ndText{font:600 26px/1.2 Caveat,cursive;padding:12px;border-radius:10px;border:1px solid var(--line);background:#fff8b8;color:#26221d;resize:none}
+#ndText:focus-visible{outline:3px solid #f2a93b}
+#ndShow{margin:0;padding:16px;min-height:110px;border-radius:6px;font:600 30px/1.2 Caveat,cursive;color:#26221d;overflow-wrap:anywhere;box-shadow:0 4px 12px rgba(0,0,0,.2)}
+#ndSw{display:flex;gap:10px}
+.sw{width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;border:2px solid rgba(0,0,0,.15)}
+.sw[aria-checked=true]{border:3px solid var(--ink)}
+#ndCount,#ndMsg{margin:0;font-size:14px;color:var(--muted)}#ndMsg{color:#c2412d}#ndMsg:empty{display:none}
+#noteForm .row{display:flex;gap:8px;align-items:center}#ndLeft{font-size:13px;color:var(--muted)}#ndCancel{margin-left:auto}
+#ndOk{background:var(--accent);border-color:var(--accent);color:#fff}#ndOk.danger{background:#c2412d;border-color:#c2412d}
+button:disabled{opacity:.5;cursor:not-allowed}
+.hide{display:none!important}
+@media(max-width:600px){#hint{display:none}#bar p{display:none}}
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="0" aria-label="3D view of the bedroom"></canvas>
+
+<header id="bar" class="panel">
+  <h1>Bedroom walkthrough</h1>
+  <p>A 10 × 10 ft room: bed, cupboard, desk and laptop, shelf, window, door and fan.</p>
+  <div class="modes">
+    <button id="mWalk" aria-pressed="true">Walk</button>
+    <button id="mOrbit" aria-pressed="false">Dollhouse</button>
+  </div>
+  <div id="wx" aria-live="polite"><b id="wxT">Teluk Intan weather</b><span id="wxD">Checking the sky outside…</span></div>
+</header>
+
+<div id="hint" class="panel desk-only">Drag to look around, or use the mouse freely after Start. Click anything to zoom in.</div>
+<nav id="spots" aria-label="Viewpoints"></nav>
+<div id="cross"></div>
+<div id="look" class="panel"></div>
+<div id="ibar" class="panel hide"><button id="back">← Back</button><div><b id="iname"></b><span id="itip"></span></div><button id="iuse" class="hide"></button></div>
+
+<div id="pad" aria-label="Move">
+  <button data-k="f" aria-label="Forward">▲</button>
+  <button data-k="l" aria-label="Left">◀</button>
+  <button data-k="b" aria-label="Back">▼</button>
+  <button data-k="r" aria-label="Right">▶</button>
+</div>
+
+<div id="start" class="hide">
+  <div class="panel">
+    <h2>Step inside</h2>
+    <ul>
+      <li class="desk-only"><span><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or arrow keys to walk, <kbd>Shift</kbd> to hurry</span></li>
+      <li class="desk-only">Move the mouse to look around</li>
+      <li class="touch-only">Drag to look, use the arrow pad to walk</li>
+      <li>Click anything to zoom in on it, then click it again to use it (door, fan, light switch, socket switches)</li>
+      <li class="desk-only">Or look at it and press <kbd>E</kbd> to use it straight away; <kbd>Esc</kbd> zooms back out</li>
+      <li>Dollhouse shows the whole room from above</li>
+    </ul>
+    <button id="go">Start walking</button>
+  </div>
+</div>
+
+<div id="noteDlg" class="hide" role="dialog" aria-modal="true" aria-labelledby="ndTitle">
+  <form id="noteForm" class="panel">
+    <h2 id="ndTitle">New sticky note</h2>
+    <textarea id="ndText" maxlength="60" rows="3" placeholder="Buy printer ink"></textarea>
+    <p id="ndShow" class="hide"></p>
+    <div id="ndSw" role="radiogroup" aria-label="Note colour"></div>
+    <p id="ndCount"></p>
+    <p id="ndMsg" role="alert"></p>
+    <div class="row"><span id="ndLeft">60 left</span><button type="button" id="ndCancel">Cancel</button><button type="submit" id="ndOk">Pin it</button></div>
+  </form>
+</div>
+
+<div id="load" class="panel">Loading the room…</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const canvas = $('#c');
+const coarse = matchMedia('(pointer:coarse)').matches;
+
+// ---------- renderer, scene, camera ----------
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xbcd4ea);
+const camera = new THREE.PerspectiveCamera(70, 1, 0.05, 100);
+camera.rotation.order = 'YXZ';
+const orbit = new THREE.OrbitControls(camera, canvas);
+orbit.enabled = false;
+orbit.enableDamping = true;
+orbit.maxPolarAngle = Math.PI * 0.49;
+orbit.minDistance = 1.5;
+orbit.maxDistance = 12;
+
+const hemi = new THREE.HemisphereLight(0xfff4e6, 0x6b4a33, 0.6);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff0d8, 1.5);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.bias = -0.0005;
+Object.assign(sun.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 0.5, far: 15 });
+scene.add(sun, sun.target);
+const lamp = new THREE.PointLight(0xffe2bf, 0.65, 9, 1.5);
+lamp.castShadow = true;
+lamp.shadow.mapSize.set(1024, 1024);
+lamp.shadow.bias = -0.002;
+scene.add(lamp);
+
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize);
+resize();
+
+// ---------- names shown when you look at things ----------
+const NAMES = [['notice','To-do notice board'],['note_','Sticky note'],['light_switch','Ceiling light switch'],['fan_outlet_switch_1','Fan socket switch'],['fan_outlet_switch_2','Spare socket switch'],['outlet_switch_1','Charger socket switch'],['outlet_switch_2','Spare socket switch'],['fan_outlet','Fan power outlet'],['fan_plug','Fan plug'],['fan_cable','Fan power cable'],['alarm_clock','LCD alarm clock'],['clock','LCD alarm clock'],['bed_frame','Single bed'],['mattress','Single bed'],['blanket','Blanket'],['pillow','Pillow'],['cupboard','Cupboard'],
+  ['desk','Desk'],['chair','Chair'],['laptop','Laptop'],['outlet','2-gang power outlet'],['plug','Charger plug'],
+  ['power_brick','Laptop power brick'],['ac_cable','Charger cable'],['dc_cable','Charger cable'],['shelf','Book shelf'],
+  ['books','Books'],['door','Door'],['window_sill','Window sill'],['window','Window'],['fan','Standing fan'],
+  ['wall','Wall'],['floor','Floor'],['ceiling','Ceiling']];
+function partOf(o) {
+  for (let p = o; p; p = p.parent) {
+    const hit = NAMES.find(([k]) => p.name && p.name.startsWith(k));
+    if (hit) return { key: hit[0], label: hit[1], node: p };
+  }
+  return null;
+}
+
+// ---------- state ----------
+let mode = 'walk', yaw = 0, pitch = 0, ready = false;
+const player = new THREE.Vector3();
+const room = {};
+let blockers = [];
+const R = 0.22;               // body radius (m)
+let eye = 1.6;
+const parts = {};
+let fan = null, door = null, cut = [], ceiling = null, fitting = null;
+const spots = [];
+
+// ---------- load the model ----------
+// the model ships inside bedroom_model.js as base64 (window.BEDROOM_GLB)
+function loadModel() {
+  try {
+    const bin = atob(window.BEDROOM_GLB), buf = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+    new THREE.GLTFLoader().parse(buf.buffer, '', g => init(g.scene), () => { $('#load').textContent = 'The room model could not be read.'; });
+  } catch (e) { $('#load').textContent = 'The room model could not be loaded.'; }
+}
+if (window.BEDROOM_GLB) loadModel();
+else {
+  const s = document.createElement('script');
+  s.src = 'bedroom_model.js';
+  s.onload = loadModel;
+  s.onerror = () => { $('#load').textContent = 'The room model could not be loaded.'; };
+  document.body.appendChild(s);
+}
+
+const box = n => new THREE.Box3().setFromObject(parts[n]);
+const ctr = n => box(n).getCenter(new THREE.Vector3());
+
+function init(root) {
+  scene.add(root);
+  root.updateMatrixWorld(true);
+  root.traverse(o => {
+    if (o.name && !parts[o.name]) parts[o.name] = o;
+    if (o.isMesh) {
+      o.castShadow = o.receiveShadow = true;
+      const m = o.material;
+      if (m && /glass/i.test(m.name)) { m.transparent = true; m.opacity = 0.18; m.depthWrite = false; o.castShadow = false; }
+      if (m && /blade/i.test(m.name)) { m.transparent = true; m.opacity = 0.75; }
+      if (m && /screen/i.test(m.name)) { m.emissiveIntensity = 1.4; o.castShadow = false; }
+    }
+  });
+
+  // room interior from the floor slab (walls are 0.1 m thick around it)
+  const fb = box('floor');
+  room.minX = fb.min.x + 0.1; room.maxX = fb.max.x - 0.1;
+  room.minZ = fb.min.z + 0.1; room.maxZ = fb.max.z - 0.1;
+  room.y = fb.max.y;
+  room.top = box('wall_back').max.y;
+  room.c = new THREE.Vector3((room.minX + room.maxX) / 2, room.y, (room.minZ + room.maxZ) / 2);
+  eye = room.y + 1.6;
+  const flat = v => { v = v.clone().sub(room.c); v.y = 0; return v.normalize(); };
+  const F = flat(ctr('wall_front')), B = F.clone().negate(), L = flat(ctr('wall_left')), Rt = L.clone().negate();
+
+  // ceiling (hidden in dollhouse view) + a light fitting
+  const w = room.maxX - room.minX + 0.2, d = room.maxZ - room.minZ + 0.2;
+  ceiling = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ color: 0xf2efe8, roughness: 0.95, side: THREE.DoubleSide }));
+  ceiling.name = 'ceiling';
+  ceiling.rotation.x = Math.PI / 2;
+  ceiling.position.set(room.c.x, room.top, room.c.z);
+  ceiling.receiveShadow = true;
+  scene.add(ceiling);
+  fitting = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.05, 40), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff1da, emissiveIntensity: 1 }));
+  fitting.name = 'ceiling';
+  fitting.position.set(room.c.x, room.top - 0.03, room.c.z);
+  scene.add(fitting);
+  lamp.position.set(room.c.x, room.top - 0.25, room.c.z);
+
+  // sunlight through the window
+  const wc = ctr('window_glass'), out = flat(wc);
+  sun.position.copy(wc).addScaledVector(out, 4).add(new THREE.Vector3(0, 2.6, 0));
+  sun.target.position.set(room.c.x, room.y, room.c.z).addScaledVector(out, 0.6);
+  buildOutside(wc.clone().setY(room.y), out);
+
+  // furniture you cannot walk through (plan-view boxes)
+  blockers = ['bed_frame', 'cupboard', 'desk', 'chair', 'fan_stand'].filter(n => parts[n]).map(n => {
+    const b = box(n);
+    return { x0: b.min.x - R, x1: b.max.x + R, z0: b.min.z - R, z1: b.max.z + R };
+  });
+
+  // walls to hide in dollhouse view
+  cut = ['wall_front', 'wall_right'].map(n => parts[n]).filter(Boolean).concat(ceiling, fitting);
+
+  setupFan();
+  setupClock();
+  setupBoard();
+  setupSwitches();
+  applyPower();
+  setupDoor();
+
+  // viewpoints
+  const look = (p, t) => ({ p, t });
+  const dc = ctr('door'), ch = ctr('chair'), lp = ctr('laptop'), bed = ctr('bed_frame'), pil = ctr('pillow'), sh = ctr('shelf'), fanC = fan ? fan.c : ctr('fan_stand');
+  spots.push(['Doorway', look(dc.clone().addScaledVector(Rt, 0.6), room.c.clone().addScaledVector(B, 1.2).addScaledVector(Rt, 0.9).setY(room.y + 1.2))]);
+  spots.push(['At the desk', look(ch.clone().addScaledVector(F, 0.15), lp.clone())]);
+  spots.push(['Beside the bed', look(bed.clone().addScaledVector(L, 0.85), pil.clone())]);
+  spots.push(['Near the fan', look(fanC.clone().addScaledVector(L, 1.7).addScaledVector(B, 0.5), fanC.clone())]);
+  if (board) spots.push(['To-do board', look(board.c.clone().addScaledVector(board.n, 1.3), board.c.clone())]);
+  spots.push(['Room corner', look(room.c.clone().addScaledVector(F, 1.15).addScaledVector(L, 1.15), sh.clone())]);
+  $('#spots').innerHTML = spots.map(([n], i) => `<button data-i="${i}">${n}</button>`).join('');
+  $('#spots').addEventListener('click', e => { const b = e.target.closest('button'); if (b) goSpot(+b.dataset.i); });
+
+  // dollhouse camera: high, from the open (front-right) corner
+  room.orbitPos = room.c.clone().addScaledVector(F, 4.2).addScaledVector(Rt, 3.6).setY(room.y + 4.3);
+
+  applyScene(latest || CLEAR);
+  renderNotes();
+  goSpot(0);
+  $('#load').classList.add('hide');
+  $('#start').classList.remove('hide');
+  ready = true;
+}
+
+function setupFan() {
+  if (!parts.fan_guard || !parts.fan_blades) return;
+  const gb = box('fan_guard'), s = gb.getSize(new THREE.Vector3()), c = gb.getCenter(new THREE.Vector3());
+  const axis = s.x <= s.y && s.x <= s.z ? new THREE.Vector3(1, 0, 0) : s.z <= s.y ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(0, 1, 0);
+  const pivot = new THREE.Group();
+  pivot.position.copy(c);
+  scene.add(pivot);
+  pivot.attach(parts.fan_blades);
+  fan = { pivot, axis, c, on: true, speed: 0, angle: 0 };
+}
+
+function setupDoor() {
+  if (!parts.door) return;
+  const b = box('door'), s = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());
+  const longX = s.x > s.z;
+  const fc = ctr('wall_front');
+  // hinge on the end nearest the front wall, on the face towards the room
+  const ends = longX ? [b.min.x, b.max.x] : [b.min.z, b.max.z];
+  const hingeEnd = longX ? (Math.abs(ends[0] - fc.x) < Math.abs(ends[1] - fc.x) ? ends[0] : ends[1])
+                         : (Math.abs(ends[0] - fc.z) < Math.abs(ends[1] - fc.z) ? ends[0] : ends[1]);
+  const faces = longX ? [b.min.z, b.max.z] : [b.min.x, b.max.x];
+  const inner = longX ? (Math.abs(faces[0] - room.c.z) < Math.abs(faces[1] - room.c.z) ? faces[0] : faces[1])
+                      : (Math.abs(faces[0] - room.c.x) < Math.abs(faces[1] - room.c.x) ? faces[0] : faces[1]);
+  const P = longX ? new THREE.Vector3(hingeEnd, c.y, inner) : new THREE.Vector3(inner, c.y, hingeEnd);
+  const pivot = new THREE.Group();
+  pivot.position.copy(P);
+  scene.add(pivot);
+  pivot.attach(parts.door);
+  if (parts.door_handle) pivot.attach(parts.door_handle);
+  // pick the swing direction that brings the door into the room
+  const far = c.clone().sub(P), up = new THREE.Vector3(0, 1, 0);
+  const a = far.clone().applyAxisAngle(up, Math.PI / 2).add(P).distanceTo(room.c);
+  const bb = far.clone().applyAxisAngle(up, -Math.PI / 2).add(P).distanceTo(room.c);
+  door = { pivot, open: false, angle: 0, max: (a < bb ? 1 : -1) * Math.PI * 0.5 };
+}
+
+// ---------- LCD alarm clock: live Teluk Intan time + outdoor temperature ----------
+const FAN_KEYS = ['fan', 'fan_outlet', 'fan_plug', 'fan_cable'];
+let clock = null;
+const SEG = [0x3f, 0x06, 0x5b, 0x4f, 0x66, 0x6d, 0x7d, 0x07, 0x7f, 0x6f];   // bits: a b c d e f g
+const TIME = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kuala_Lumpur', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false, weekday: 'short', day: '2-digit', month: 'short' });
+
+function setupClock() {
+  const d = parts.clock_display;
+  if (!d) return;
+  const b = box('clock_display'), s = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());
+  const thinX = s.x < s.z, thin = Math.min(s.x, s.z);
+  const n = thinX ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 0, 1);
+  if (n.dot(room.c.clone().sub(c)) < 0) n.negate();               // face into the room
+  const cv = document.createElement('canvas');
+  cv.width = 512; cv.height = 248;
+  const tex = new THREE.CanvasTexture(cv);
+  tex.encoding = THREE.sRGBEncoding;
+  tex.anisotropy = 4;
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(thinX ? s.z : s.x, s.y), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
+  screen.name = 'clock_screen';
+  screen.position.copy(c).addScaledVector(n, thin / 2 + 0.0006);
+  screen.lookAt(screen.position.clone().add(n));
+  scene.add(screen);
+  d.visible = false;
+  const glow = new THREE.PointLight(0x5dffa0, 0.08, 0.6, 2);        // faint green spill on the desk
+  glow.position.copy(c).addScaledVector(n, 0.05);
+  scene.add(glow);
+  clock = { cv, tex, last: '' };
+}
+
+function seg(x, y, w, h, digit, on, off) {
+  const g = clock.cv.getContext('2d'), t = w * 0.2, q = 2, mask = digit == null ? 0 : SEG[digit];
+  const H = (sx, sy, L) => [[sx, sy + t / 2], [sx + t / 2, sy], [sx + L - t / 2, sy], [sx + L, sy + t / 2], [sx + L - t / 2, sy + t], [sx + t / 2, sy + t]];
+  const V = (sx, sy, L) => [[sx + t / 2, sy], [sx + t, sy + t / 2], [sx + t, sy + L - t / 2], [sx + t / 2, sy + L], [sx, sy + L - t / 2], [sx, sy + t / 2]];
+  const hl = w - t - 2 * q, vl = h / 2 - t / 2 - 2 * q;
+  const segs = [H(x + t / 2 + q, y, hl), V(x + w - t, y + t / 2 + q, vl), V(x + w - t, y + h / 2 + q, vl),
+    H(x + t / 2 + q, y + h - t, hl), V(x, y + h / 2 + q, vl), V(x, y + t / 2 + q, vl), H(x + t / 2 + q, y + h / 2 - t / 2, hl)];
+  segs.forEach((pts, i) => {
+    const lit = (mask >> i) & 1;
+    g.fillStyle = lit ? on : off;
+    g.shadowBlur = lit ? 14 : 0;
+    g.beginPath();
+    pts.forEach(([px, py], k) => (k ? g.lineTo(px, py) : g.moveTo(px, py)));
+    g.closePath();
+    g.fill();
+  });
+}
+
+function tickClock() {
+  if (!clock) return;
+  const p = {};
+  for (const { type, value } of TIME.formatToParts(new Date())) p[type] = value;
+  const key = p.hour + p.minute + p.second;
+  if (key === clock.last) return;
+  clock.last = key;
+  const g = clock.cv.getContext('2d'), on = '#5dffa0', off = 'rgba(93,255,160,0.07)', dim = 'rgba(93,255,160,0.55)';
+  const text = (s, x, y, size, col) => { g.shadowBlur = 0; g.fillStyle = col; g.font = 'bold ' + size + 'px Manrope, Arial, sans-serif'; g.fillText(s, x, y); };
+  const num = (v, n) => (v == null ? '' : String(Math.round(Math.abs(+v)))).padStart(n, ' ').slice(-n);
+  const digits = (s, x, y, w, h, step) => [...s].forEach((ch, i) => seg(x + i * step, y, w, h, ch === ' ' ? null : +ch, on, off));
+  g.shadowColor = on;
+  g.shadowBlur = 0;
+  g.fillStyle = '#04110a';
+  g.fillRect(0, 0, 512, 248);
+  g.textBaseline = 'alphabetic';
+  // date + alarm
+  text((p.weekday + ' ' + p.day + ' ' + p.month).toUpperCase(), 20, 32, 22, dim);
+  text('ALM 6:30', 384, 32, 22, dim);
+  // HH:MM (12-hour) with blinking colon
+  const h24 = +p.hour, hh = String(((h24 + 11) % 12) + 1).padStart(2, ' ');
+  digits(hh, 20, 46, 70, 120, 82);
+  if (+p.second % 2 === 0) {
+    g.fillStyle = on; g.shadowBlur = 14;
+    g.fillRect(180, 76, 12, 12); g.fillRect(180, 124, 12, 12);
+  }
+  digits(p.minute, 204, 46, 70, 120, 82);
+  // AM/PM + seconds
+  text('AM', 380, 66, 22, h24 < 12 ? on : off);
+  text('PM', 424, 66, 22, h24 >= 12 ? on : off);
+  digits(p.second, 380, 76, 26, 40, 32);
+  // outdoor temperature (°C)
+  digits(num(latest && latest.temperature, 2), 380, 128, 26, 40, 32);
+  text('°C', 446, 166, 24, on);
+  // outdoor relative humidity (%)
+  g.fillStyle = 'rgba(93,255,160,0.18)';
+  g.fillRect(20, 178, 472, 2);
+  text('RH', 20, 226, 22, dim);
+  digits(num(latest && latest.humidity, 3), 58, 190, 24, 40, 30);
+  text('%', 150, 228, 26, on);
+  text('OUTSIDE', 300, 208, 15, dim);
+  text('TELUK INTAN', 300, 230, 15, dim);
+  clock.tex.needsUpdate = true;
+}
+
+// ---------- live weather outside the window (Teluk Intan, Perak) ----------
+const WMO = { 0: 'Clear sky', 1: 'Mainly clear', 2: 'Partly cloudy', 3: 'Overcast', 45: 'Fog', 48: 'Fog', 51: 'Light drizzle', 53: 'Drizzle',
+  55: 'Heavy drizzle', 56: 'Freezing drizzle', 57: 'Freezing drizzle', 61: 'Light rain', 63: 'Rain', 65: 'Heavy rain', 66: 'Freezing rain',
+  67: 'Freezing rain', 71: 'Light snow', 73: 'Snow', 75: 'Heavy snow', 77: 'Snow', 80: 'Light showers', 81: 'Showers', 82: 'Heavy showers',
+  85: 'Snow showers', 86: 'Snow showers', 95: 'Thunderstorm', 96: 'Thunderstorm with hail', 99: 'Thunderstorm with hail' };
+const CLEAR = { weather_code: 1, is_day: 1, cloud_cover: 20, wind_speed: 5 };
+const OPEN_METEO = 'https://api.open-meteo.com/v1/forecast?latitude=4.03&longitude=101.02&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,cloud_cover,wind_speed_10m&timezone=Asia%2FKuala_Lumpur';
+const sky = {};
+const wx = { rain: 0, len: 0.3, speed: 1, slant: 0, wind: 1, storm: false, flash: 0, nextFlash: 5, hemi: 0.6, fog: null };
+let latest = null, outside = null;
+
+function buildOutside(base, out) {
+  const side = new THREE.Vector3(-out.z, 0, out.x);
+  outside = { base, out, side };
+  // sky dome with a gradient painted on a tiny canvas
+  sky.cv = document.createElement('canvas');
+  sky.cv.width = 4; sky.cv.height = 256;
+  sky.tex = new THREE.CanvasTexture(sky.cv);
+  sky.tex.encoding = THREE.sRGBEncoding;
+  sky.dome = new THREE.Mesh(new THREE.SphereGeometry(70, 32, 16), new THREE.MeshBasicMaterial({ map: sky.tex, side: THREE.BackSide, fog: false, depthWrite: false }));
+  sky.dome.position.copy(room.c);
+  sky.dome.renderOrder = -1;
+  scene.add(sky.dome);
+  // ground and a few trees
+  sky.groundM = new THREE.MeshStandardMaterial({ color: 0x5f8a3e, roughness: 1 });
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(160, 160), sky.groundM);
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.set(room.c.x, room.y - 0.06, room.c.z);
+  ground.receiveShadow = true;
+  scene.add(ground);
+  const trunkM = new THREE.MeshStandardMaterial({ color: 0x5a3d26, roughness: 1 });
+  sky.leafM = new THREE.MeshStandardMaterial({ color: 0x3f6f2e, roughness: 0.9 });
+  [[7, -4, 1.1], [9, 3, 1.4], [13, -1, 1.6], [16, 6, 1.3], [11, -8, 1.2], [20, -5, 1.8], [6, 7, 1.0]].forEach(([d, s, k]) => {
+    const p = base.clone().addScaledVector(out, d).addScaledVector(side, s);
+    const t = new THREE.Mesh(new THREE.CylinderGeometry(0.12 * k, 0.18 * k, 2.2 * k, 8), trunkM);
+    t.position.copy(p).setY(room.y + 1.1 * k);
+    const c = new THREE.Mesh(new THREE.IcosahedronGeometry(1.3 * k, 1), sky.leafM);
+    c.position.copy(p).setY(room.y + 2.9 * k);
+    t.castShadow = c.castShadow = true;
+    scene.add(t, c);
+  });
+  // clouds: puffs that drift with the wind
+  sky.cloudM = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, fog: false });
+  sky.clouds = [];
+  for (let i = 0; i < 14; i++) {
+    const g = new THREE.Group();
+    for (let j = 0; j < 5; j++) {
+      const m = new THREE.Mesh(new THREE.IcosahedronGeometry(1.6 + Math.random() * 1.4, 1), sky.cloudM);
+      m.position.set(j * 1.9 - 3.8, Math.random() * 0.8, Math.random() * 1.5);
+      m.scale.y = 0.6;
+      g.add(m);
+    }
+    const p = base.clone().addScaledVector(out, 18 + Math.random() * 25).addScaledVector(side, (Math.random() - 0.5) * 50);
+    p.y = room.y + 9 + Math.random() * 8;
+    g.position.copy(p);
+    g.lookAt(room.c.x, p.y, room.c.z);
+    g.userData.v = 0.2 + Math.random() * 0.3;
+    scene.add(g);
+    sky.clouds.push(g);
+  }
+  // stars
+  const sp = [];
+  for (let i = 0; i < 400; i++) {
+    const a = Math.random() * Math.PI * 2, e = 0.15 + Math.random() * 1.3;
+    sp.push(Math.cos(a) * Math.cos(e) * 60, Math.sin(e) * 60, Math.sin(a) * Math.cos(e) * 60);
+  }
+  const sg = new THREE.BufferGeometry();
+  sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3));
+  sky.stars = new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffffff, size: 0.25, fog: false }));
+  sky.stars.position.copy(room.c);
+  scene.add(sky.stars);
+  // rain streaks in a block of air outside the back wall
+  const N = 1600;
+  sky.drops = [];
+  for (let i = 0; i < N; i++) sky.drops.push({ d: 0.4 + Math.random() * 9, s: (Math.random() - 0.5) * 12, y: Math.random() * 7, v: 6 + Math.random() * 3 });
+  const rg = new THREE.BufferGeometry();
+  rg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 6), 3));
+  sky.rain = new THREE.LineSegments(rg, new THREE.LineBasicMaterial({ color: 0xd5dde6, transparent: true, opacity: 0.55, fog: false }));
+  sky.rain.frustumCulled = false;
+  scene.add(sky.rain);
+}
+
+function drawSky(top, hor) {
+  const x = sky.cv.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 256);
+  g.addColorStop(0, top); g.addColorStop(0.5, hor); g.addColorStop(1, hor);
+  x.fillStyle = g;
+  x.fillRect(0, 0, 4, 256);
+  sky.tex.needsUpdate = true;
+  sky.top = top; sky.hor = hor;
+}
+
+function applyScene(w) {
+  if (!outside) return;
+  const c = w.weather_code == null ? 1 : +w.weather_code, day = +w.is_day !== 0;
+  const cloud = (w.cloud_cover == null ? 30 : +w.cloud_cover) / 100, wind = +w.wind_speed || 0;
+  const drizzle = c >= 51 && c <= 57, rain = (c >= 61 && c <= 67) || (c >= 80 && c <= 82), storm = c >= 95, fog = c === 45 || c === 48;
+  const wet = drizzle || rain || storm;
+  wx.rain = storm ? 1 : rain ? (c === 65 || c === 82 ? 0.95 : c === 63 || c === 81 ? 0.65 : 0.4) : drizzle ? 0.25 : 0;
+  wx.len = drizzle ? 0.12 : 0.3;
+  wx.speed = drizzle ? 0.6 : 1;
+  wx.wind = 0.5 + wind / 10;
+  wx.slant = Math.min(0.6, wind / 40);
+  wx.storm = storm;
+  sky.rain.material.color.set(day ? 0xd5dde6 : 0x8a97a8);
+  let top, hor;
+  if (day) {
+    if (wet || fog) { top = '#6f7b88'; hor = '#a7b1bb'; }
+    else if (cloud > 0.7) { top = '#8796a6'; hor = '#c3ccd5'; }
+    else { top = '#3f86d8'; hor = '#bfe0f7'; }
+  } else if (wet || fog || cloud > 0.7) { top = '#0e1218'; hor = '#242a33'; }
+  else { top = '#050b1f'; hor = '#1b2a4d'; }
+  drawSky(top, hor);
+  scene.background.set(hor);
+  const shown = Math.round(Math.min(1, cloud + (wet ? 0.3 : 0)) * sky.clouds.length);
+  sky.clouds.forEach((g, i) => { g.visible = i < shown; });
+  sky.cloudM.color.set(day ? (wet ? 0x8d959e : cloud > 0.7 ? 0xc9cfd6 : 0xffffff) : 0x2a2f38);
+  sky.stars.visible = !day && cloud < 0.6 && !wet;
+  sun.intensity = day ? (wet ? 0.25 : fog ? 0.3 : 1.6 * (1 - cloud * 0.7)) : (cloud < 0.6 && !wet ? 0.15 : 0);
+  sun.color.set(day ? 0xfff0d8 : 0x9fb4ff);
+  wx.hemi = day ? (wet ? 0.45 : 0.6) : 0.14;
+  hemi.intensity = wx.hemi;
+  hemi.color.set(day ? 0xfff4e6 : 0x8090b0);
+  wx.lamp = day ? (wet ? 0.6 : 0.35) : 0.95;
+  applyPower();
+  sky.groundM.color.set(day ? (wet ? 0x4d7032 : 0x5f8a3e) : 0x1c2a16);
+  sky.leafM.color.set(day ? 0x3f6f2e : 0x15240f);
+  wx.fog = fog ? new THREE.Fog(day ? 0xb8c0c8 : 0x20252c, 3, 22) : wet ? new THREE.Fog(day ? 0x9aa5b0 : 0x161a20, 6, 60) : null;
+  scene.fog = mode === 'walk' ? wx.fog : null;
+}
+
+function updateWeather(dt) {
+  if (!outside) return;
+  const n = Math.round(sky.drops.length * wx.rain);
+  sky.rain.visible = n > 0;
+  if (n) {
+    const a = sky.rain.geometry.attributes.position.array, { base, out, side } = outside, len = wx.len;
+    for (let i = 0; i < n; i++) {
+      const r = sky.drops[i];
+      r.y -= r.v * wx.speed * dt;
+      if (r.y < 0) r.y += 7;
+      const x = base.x + out.x * r.d + side.x * r.s, z = base.z + out.z * r.d + side.z * r.s, y = room.y + r.y, k = i * 6;
+      a[k] = x; a[k + 1] = y; a[k + 2] = z;
+      a[k + 3] = x + side.x * wx.slant * len; a[k + 4] = y + len; a[k + 5] = z + side.z * wx.slant * len;
+    }
+    sky.rain.geometry.attributes.position.needsUpdate = true;
+    sky.rain.geometry.setDrawRange(0, n * 2);
+  }
+  for (const g of sky.clouds) {
+    if (!g.visible) continue;
+    g.position.addScaledVector(outside.side, g.userData.v * dt * wx.wind);
+    if (g.position.clone().sub(outside.base).dot(outside.side) > 25) g.position.addScaledVector(outside.side, -50);
+  }
+  if (wx.storm) {
+    wx.nextFlash -= dt;
+    if (wx.nextFlash < 0) { wx.flash = 0.18; wx.nextFlash = 4 + Math.random() * 9; }
+  }
+  if (wx.flash > 0) {
+    wx.flash -= dt;
+    const on = wx.flash > 0;
+    hemi.intensity = wx.hemi + (on ? 1.4 : 0);
+    sky.dome.material.color.setScalar(on ? 3 : 1);
+  }
+}
+
+function showCard(w) {
+  const t = String(w.time || ''), hm = t.slice(11, 16), h = +hm.slice(0, 2);
+  const desc = WMO[+w.weather_code] || 'Weather';
+  const temp = w.temperature == null ? '' : Math.round(+w.temperature) + '°C, ';
+  $('#wxT').textContent = 'Teluk Intan now: ' + temp + desc.toLowerCase();
+  const age = (Date.now() - Date.parse(t + ':00+08:00')) / 36e5;
+  const when = hm ? ' · updated ' + (((h + 11) % 12) + 1) + ':' + hm.slice(3) + (h >= 12 ? ' pm' : ' am') : '';
+  $('#wxD').textContent = (+w.is_day === 0 ? 'Night' : 'Daytime') + (w.humidity == null ? '' : ' · humidity ' + Math.round(+w.humidity) + '%') + when + (age > 3 ? ' (' + Math.round(age) + ' h ago)' : '');
+}
+
+function take(w) {
+  if (!w || w.weather_code == null) return;
+  if (latest && latest.time && w.time && String(w.time) < String(latest.time)) return;
+  latest = w;
+  showCard(w);
+  if (clock) clock.last = '';
+  applyScene(w);
+}
+
+// source 1: the page's database, refreshed hourly by a scheduled task
+const dbP = (async () => {
+  try {
+    if (!window.claude || !window.claude.use) return null;
+    return await window.claude.use('db');
+  } catch (e) { return null; }
+})();
+dbP.then(db => { if (db) db.doc('weather/teluk-intan').onSnapshot(s => { if (s.exists) take(s.data()); }, () => {}); });
+// source 2: Open-Meteo directly (works when the page is opened from this computer)
+async function fetchLive() {
+  try {
+    const r = await fetch(OPEN_METEO);
+    if (!r.ok) return;
+    const c = (await r.json()).current;
+    take({ time: c.time, temperature: c.temperature_2m, feels_like: c.apparent_temperature, humidity: c.relative_humidity_2m, is_day: c.is_day,
+      precipitation: c.precipitation, weather_code: c.weather_code, cloud_cover: c.cloud_cover, wind_speed: c.wind_speed_10m });
+  } catch (e) {}
+}
+fetchLive();
+setInterval(fetchLive, 15 * 60 * 1000);
+setTimeout(() => { if (!latest) $('#wxD').textContent = 'Live weather is unavailable right now, so this shows a clear day.'; }, 12000);
+
+// ---------- moving ----------
+function blocked(x, z) {
+  if (x < room.minX + R || x > room.maxX - R || z < room.minZ + R || z > room.maxZ - R) return true;
+  return blockers.some(b => x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1);
+}
+function tryMove(dx, dz) {
+  if (!blocked(player.x + dx, player.z)) player.x += dx;
+  if (!blocked(player.x, player.z + dz)) player.z += dz;
+}
+function place(p) {
+  player.set(p.x, eye, p.z);
+  // nudge towards the middle of the room if the spot is inside furniture
+  for (let i = 0; i < 60 && blocked(player.x, player.z); i++) {
+    player.x += (room.c.x - player.x) * 0.06;
+    player.z += (room.c.z - player.z) * 0.06;
+  }
+}
+function face(t) {
+  const d = t.clone().sub(player);
+  yaw = Math.atan2(-d.x, -d.z);
+  pitch = Math.atan2(d.y, Math.hypot(d.x, d.z));
+}
+function goSpot(i) {
+  if (mode !== 'walk') setMode('walk');
+  const s = spots[i][1];
+  place(s.p);
+  face(s.t);
+}
+
+// ---------- "TO DO" notice board with sticky notes (max 20) ----------
+const NOTE_MAX = 20;
+const NOTE_COLORS = { yellow: '#fff27a', pink: '#ff9ecf', green: '#aef0a2', blue: '#a5d8ff', orange: '#ffc47a' };
+const NOTE_KEY = 'bedroom-notes-v1';
+let board = null, notes = [], notesReady = false;
+const store = { db: null };
+const noteObjs = new Map();                      // id -> { g, sig }
+
+function setupBoard() {
+  if (!parts.notice_cork) return;
+  const b = box('notice_cork'), c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3());
+  const thinX = s.x < s.z;
+  const n = thinX ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 0, 1);
+  if (n.dot(room.c.clone().sub(c)) < 0) n.negate();
+  const up = new THREE.Vector3(0, 1, 0);
+  board = { c: c.clone().addScaledVector(n, Math.min(s.x, s.z) / 2), n, up, u: up.clone().cross(n), w: thinX ? s.z : s.x, h: s.y };
+}
+function slotPos(i) {
+  const cols = 5, rows = 4, head = 0.19, col = i % cols, row = Math.floor(i / cols);
+  const cw = board.w / cols, ch = board.h * (1 - head) / rows;
+  return board.c.clone()
+    .addScaledVector(board.u, -board.w / 2 + cw * (col + 0.5))
+    .addScaledVector(board.up, board.h / 2 - board.h * head - ch * (row + 0.5));
+}
+function noteCanvas(note) {
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 256;
+  const g = cv.getContext('2d');
+  g.fillStyle = NOTE_COLORS[note.color] || NOTE_COLORS.yellow;
+  g.fillRect(0, 0, 256, 256);
+  g.fillStyle = 'rgba(0,0,0,0.07)';
+  g.fillRect(0, 0, 256, 34);                     // sticky strip
+  g.fillStyle = '#26221d';
+  g.textBaseline = 'top';
+  const words = String(note.text || '').split(/\s+/);
+  for (const size of [44, 38, 32, 27]) {
+    g.font = '600 ' + size + 'px Caveat, "Comic Sans MS", cursive';
+    const lines = [];
+    let line = '';
+    for (const w of words) {
+      const t = line ? line + ' ' + w : w;
+      if (g.measureText(t).width > 220 && line) { lines.push(line); line = w; } else line = t;
+    }
+    if (line) lines.push(line);
+    if (lines.length * size * 1.05 <= 200 || size === 27) {
+      lines.slice(0, 8).forEach((l, i) => g.fillText(l, 18, 44 + i * size * 1.05, 220));
+      break;
+    }
+  }
+  return cv;
+}
+function hashTilt(id) {
+  let h = 0;
+  for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) | 0;
+  return ((Math.abs(h) % 100) / 100 - 0.5) * 0.14;
+}
+function makeNote(note) {
+  const g = new THREE.Group();
+  g.name = 'note_' + note.id;
+  g.userData.id = note.id;
+  const tex = new THREE.CanvasTexture(noteCanvas(note));
+  tex.encoding = THREE.sRGBEncoding;
+  tex.anisotropy = 4;
+  const paper = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.1), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9 }));
+  paper.castShadow = paper.receiveShadow = true;
+  const pin = new THREE.Mesh(new THREE.SphereGeometry(0.0055, 12, 8), new THREE.MeshStandardMaterial({ color: 0xd23a3a, roughness: 0.35 }));
+  pin.position.set(0, 0.035, 0.005);
+  g.add(paper, pin);
+  const pos = slotPos(note.slot).addScaledVector(board.n, 0.0015);
+  g.position.copy(pos);
+  g.lookAt(pos.clone().add(board.n));
+  g.rotateZ(hashTilt(note.id));
+  scene.add(g);
+  return g;
+}
+function dropNote(id) {
+  const o = noteObjs.get(id);
+  if (!o) return;
+  scene.remove(o.g);
+  o.g.traverse(m => { if (m.isMesh) { m.geometry.dispose(); if (m.material.map) m.material.map.dispose(); m.material.dispose(); } });
+  noteObjs.delete(id);
+}
+function renderNotes() {
+  if (!board) return;
+  const live = new Set();
+  notes.filter(n => n && n.id != null && n.slot >= 0 && n.slot < NOTE_MAX).forEach(n => {
+    const id = String(n.id), sig = n.text + '|' + n.color + '|' + n.slot;
+    live.add(id);
+    const o = noteObjs.get(id);
+    if (o && o.sig === sig) return;
+    dropNote(id);
+    noteObjs.set(id, { g: makeNote(n), sig });
+  });
+  [...noteObjs.keys()].forEach(id => { if (!live.has(id)) dropNote(id); });
+  if (insp && insp.p && insp.p.key === 'note_' && !live.has(String(insp.p.node.userData.id))) back();
+}
+const loadLocal = () => { try { return JSON.parse(localStorage.getItem(NOTE_KEY) || '[]'); } catch (e) { return []; } };
+const saveLocal = () => { try { localStorage.setItem(NOTE_KEY, JSON.stringify(notes)); } catch (e) {} };
+
+dbP.then(db => {
+  if (!db) { notes = loadLocal(); notesReady = true; renderNotes(); return; }
+  store.db = db;
+  db.collection('notes').onSnapshot(qs => {
+    notes = qs.docs.map(d => Object.assign({}, d.data(), { id: d.id || d.data().id }));
+    notesReady = true;
+    renderNotes();
+  }, () => { notesReady = true; });
+});
+setTimeout(() => { if (!notesReady && !store.db) { notes = loadLocal(); notesReady = true; renderNotes(); } }, 15000);
+if (document.fonts) document.fonts.ready.then(() => { noteObjs.forEach(o => { o.sig = ''; }); renderNotes(); });
+
+async function addNote(text, color) {
+  if (notes.length >= NOTE_MAX) throw new Error('full');
+  const used = new Set(notes.map(n => n.slot));
+  let slot = 0;
+  while (used.has(slot)) slot++;
+  const note = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), text, color, slot, created: new Date().toISOString() };
+  if (store.db) await store.db.doc('notes/' + note.id).set(note);
+  else { notes.push(note); saveLocal(); renderNotes(); }
+}
+async function removeNote(id) {
+  if (store.db) await store.db.doc('notes/' + id).delete();
+  else { notes = notes.filter(n => String(n.id) !== String(id)); saveLocal(); renderNotes(); }
+}
+
+// note dialog: add a note, or read one and remove it
+let dlg = null, pick = 'yellow';
+const dlgOpen = () => !$('#noteDlg').classList.contains('hide');
+$('#ndSw').innerHTML = Object.entries(NOTE_COLORS).map(([k, c]) =>
+  `<button type="button" class="sw" data-c="${k}" role="radio" aria-checked="${k === pick}" aria-label="${k}" style="background:${c}"></button>`).join('');
+$('#ndSw').addEventListener('click', e => {
+  const b = e.target.closest('.sw');
+  if (!b) return;
+  pick = b.dataset.c;
+  document.querySelectorAll('#ndSw .sw').forEach(x => x.setAttribute('aria-checked', x === b));
+});
+function showDlg() {
+  if (document.pointerLockElement) document.exitPointerLock();
+  $('#ndMsg').textContent = '';
+  $('#noteDlg').classList.remove('hide');
+}
+function openAdd() {
+  dlg = { mode: 'add' };
+  const full = notes.length >= NOTE_MAX;
+  $('#ndTitle').textContent = 'New sticky note';
+  $('#ndText').classList.remove('hide');
+  $('#ndSw').classList.remove('hide');
+  $('#ndShow').classList.add('hide');
+  $('#ndText').value = '';
+  $('#ndLeft').textContent = '60 left';
+  $('#ndLeft').classList.remove('hide');
+  $('#ndText').disabled = full;
+  $('#ndOk').disabled = full;
+  $('#ndOk').textContent = 'Pin it';
+  $('#ndOk').classList.remove('danger');
+  $('#ndCount').textContent = full ? 'The board is full: 20 of 20 notes. Remove one to make room.' : notes.length + ' of ' + NOTE_MAX + ' notes on the board';
+  showDlg();
+  if (!full) setTimeout(() => $('#ndText').focus(), 30);
+}
+function openView(id) {
+  const n = notes.find(x => String(x.id) === String(id));
+  if (!n) return;
+  dlg = { mode: 'view', id: n.id };
+  $('#ndTitle').textContent = 'Sticky note';
+  $('#ndText').classList.add('hide');
+  $('#ndSw').classList.add('hide');
+  $('#ndShow').classList.remove('hide');
+  $('#ndShow').textContent = n.text;
+  $('#ndLeft').classList.add('hide');
+  $('#ndShow').style.background = NOTE_COLORS[n.color] || NOTE_COLORS.yellow;
+  $('#ndOk').disabled = false;
+  $('#ndOk').textContent = 'Remove note';
+  $('#ndOk').classList.add('danger');
+  $('#ndCount').textContent = notes.length + ' of ' + NOTE_MAX + ' notes on the board';
+  showDlg();
+}
+function closeDlg() { $('#noteDlg').classList.add('hide'); dlg = null; }
+$('#ndCancel').addEventListener('click', closeDlg);
+$('#noteDlg').addEventListener('click', e => { if (e.target.id === 'noteDlg') closeDlg(); });
+$('#ndText').addEventListener('input', () => { $('#ndLeft').textContent = (60 - $('#ndText').value.length) + ' left'; });
+$('#noteForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!dlg) return;
+  const btn = $('#ndOk');
+  try {
+    btn.disabled = true;
+    if (dlg.mode === 'add') {
+      const text = $('#ndText').value.trim().slice(0, 60);
+      if (!text) { $('#ndMsg').textContent = 'Write something on the note first.'; btn.disabled = false; return; }
+      await addNote(text, pick);
+    } else {
+      await removeNote(dlg.id);
+    }
+    closeDlg();
+  } catch (err) {
+    $('#ndMsg').textContent = err && err.message === 'full' ? 'The board is full: remove a note first.' : 'That did not save. Check your connection and try again.';
+    btn.disabled = false;
+  }
+});
+
+// ---------- switches: ceiling light, socket rockers ----------
+const sw = {};                 // rocker part name -> { on, pivot, axis, a }
+const SWITCH_OF = { light_switch: 'light_switch_rocker', outlet_switch_1: 'outlet_switch_1', outlet_switch_2: 'outlet_switch_2',
+  fan_outlet_switch_1: 'fan_outlet_switch_1', fan_outlet_switch_2: 'fan_outlet_switch_2' };
+const isOn = k => !sw[k] || sw[k].on;
+let led = null;
+function setupSwitches() {
+  Object.values(SWITCH_OF).forEach(name => {
+    const o = parts[name];
+    if (!o) return;
+    const b = box(name), c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3());
+    const n = s.x < s.z ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 0, 1);
+    if (n.dot(room.c.clone().sub(c)) < 0) n.negate();
+    const pivot = new THREE.Group();
+    pivot.position.copy(c);
+    scene.add(pivot);
+    pivot.attach(o);
+    sw[name] = { on: true, pivot, axis: new THREE.Vector3(0, 1, 0).cross(n).normalize(), a: 0.14 };
+  });
+  if (parts.power_brick) {                                   // charging light on the brick
+    const b = box('power_brick'), c = b.getCenter(new THREE.Vector3());
+    led = new THREE.Mesh(new THREE.SphereGeometry(0.004, 12, 8), new THREE.MeshBasicMaterial({ color: 0x39ff7a, toneMapped: false }));
+    led.name = 'power_brick_led';
+    led.position.set(c.x, b.max.y + 0.001, c.z);
+    scene.add(led);
+  }
+}
+function applyPower() {
+  const light = isOn('light_switch_rocker');
+  lamp.intensity = light ? (wx.lamp == null ? 0.65 : wx.lamp) : 0;
+  if (fitting) fitting.material.emissiveIntensity = light ? 1 : 0.05;
+  if (led) led.material.color.set(isOn('outlet_switch_1') ? 0x39ff7a : 0x16201a);
+}
+const INTERACTIVE = p => !!p && (p.key === 'door' || p.key === 'notice' || p.key === 'note_' || FAN_KEYS.includes(p.key) || !!SWITCH_OF[p.key]);
+function activate(p) {
+  if (!p) return false;
+  if (p.key === 'notice') { openAdd(); return true; }
+  if (p.key === 'note_') { openView(p.node.userData.id); return true; }
+  if (p.key === 'door' && door) { door.open = !door.open; return true; }
+  const s = sw[SWITCH_OF[p.key]];
+  if (s) { s.on = !s.on; applyPower(); return true; }
+  if (FAN_KEYS.includes(p.key) && fan) { fan.on = !fan.on; return true; }
+  return false;
+}
+function tipFor(p) {
+  if (!p) return '';
+  if (p.key === 'notice') return (notesReady ? notes.length + ' of ' + NOTE_MAX + ' notes' : 'loading notes') + ' · add a note';
+  if (p.key === 'note_') { const n = notes.find(x => String(x.id) === String(p.node.userData.id)); return (n ? '“' + n.text + '”' : 'note') + ' · open it'; }
+  if (p.key === 'door' && door) return door.open ? 'open · close it' : 'closed · open it';
+  const s = sw[SWITCH_OF[p.key]];
+  if (s) return (s.on ? 'on' : 'off') + ' · switch ' + (s.on ? 'off' : 'on');
+  if (FAN_KEYS.includes(p.key) && fan) {
+    if (!isOn('fan_outlet_switch_1')) return 'no power · socket switch is off';
+    return fan.on ? 'running · switch off' : 'off · switch on';
+  }
+  return '';
+}
+
+// ---------- modes ----------
+function setMode(m) {
+  insp = null;
+  tween = null;
+  $('#ibar').classList.add('hide');
+  document.body.classList.remove('zoomed');
+  orbit.minDistance = 1.5;
+  orbit.maxDistance = 12;
+  mode = m;
+  $('#mWalk').setAttribute('aria-pressed', m === 'walk');
+  $('#mOrbit').setAttribute('aria-pressed', m === 'orbit');
+  cut.forEach(o => { o.visible = m === 'walk'; });
+  scene.fog = m === 'walk' ? wx.fog : null;
+  $('#cross').classList.toggle('hide', m !== 'walk');
+  orbit.enabled = m === 'orbit';
+  if (m === 'orbit') {
+    if (document.pointerLockElement) document.exitPointerLock();
+    camera.position.copy(room.orbitPos);
+    orbit.target.set(room.c.x, room.y + 0.7, room.c.z);
+    orbit.update();
+  } else {
+    camera.up.set(0, 1, 0);
+  }
+  $('#look').classList.remove('on');
+}
+$('#mWalk').addEventListener('click', () => ready && setMode('walk'));
+$('#mOrbit').addEventListener('click', () => ready && setMode('orbit'));
+
+// ---------- zooming in on things ----------
+const NO_ZOOM = ['wall', 'floor', 'ceiling'];
+let insp = null, tween = null;
+const lookPt = new THREE.Vector3();
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+function startTween(pos, target, done) {
+  const d = new THREE.Vector3();
+  camera.getWorldDirection(d);
+  const t0 = mode === 'orbit' || mode === 'inspect' ? orbit.target.clone() : camera.position.clone().add(d);
+  tween = { p0: camera.position.clone(), p1: pos.clone(), t0, t1: target.clone(), t: 0, dur: 0.7, done };
+  orbit.enabled = false;
+}
+function stepTween(dt) {
+  if (!tween) return false;
+  tween.t = Math.min(1, tween.t + dt / tween.dur);
+  const t = tween.t, k = t < 0.5 ? 2 * t * t : 1 - ((-2 * t + 2) ** 2) / 2;
+  camera.position.lerpVectors(tween.p0, tween.p1, k);
+  lookPt.lerpVectors(tween.t0, tween.t1, k);
+  camera.up.set(0, 1, 0);
+  camera.lookAt(lookPt);
+  if (t >= 1) { const done = tween.done; tween = null; if (done) done(); }
+  return true;
+}
+function zoomTo(p) {
+  if (!p || !p.node || NO_ZOOM.includes(p.key)) return;
+  const b = new THREE.Box3().setFromObject(p.node), c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3());
+  const dist = Math.min(2.2, Math.max(s.x, s.y, s.z) * 1.3 + 0.3);
+  const dir = camera.position.clone().sub(c).normalize();
+  const pos = c.clone().addScaledVector(dir, dist);
+  pos.x = clamp(pos.x, room.minX + 0.08, room.maxX - 0.08);
+  pos.z = clamp(pos.z, room.minZ + 0.08, room.maxZ - 0.08);
+  pos.y = clamp(pos.y, room.y + 0.15, room.top - 0.15);
+  if (!insp) insp = { prev: mode === 'orbit' ? { mode: 'orbit', pos: camera.position.clone(), target: orbit.target.clone() } : { mode: 'walk' } };
+  insp.p = p;
+  if (document.pointerLockElement) document.exitPointerLock();
+  mode = 'inspect';
+  $('#cross').classList.add('hide');
+  $('#look').classList.remove('on');
+  $('#ibar').classList.remove('hide');
+  document.body.classList.add('zoomed');
+  $('#iname').textContent = p.label;
+  startTween(pos, c, () => {
+    orbit.target.copy(c);
+    orbit.minDistance = Math.max(0.12, dist * 0.35);
+    orbit.maxDistance = Math.max(0.6, dist * 2.2);
+    orbit.enabled = true;
+    orbit.update();
+  });
+}
+function back() {
+  if (!insp || tween) return;
+  const prev = insp.prev;
+  insp = null;
+  $('#ibar').classList.add('hide');
+  document.body.classList.remove('zoomed');
+  if (prev.mode === 'orbit') {
+    startTween(prev.pos, prev.target, () => {
+      orbit.minDistance = 1.5; orbit.maxDistance = 12;
+      orbit.target.copy(prev.target);
+      mode = 'orbit';
+      orbit.enabled = true;
+    });
+  } else {
+    const d = new THREE.Vector3(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
+    startTween(player.clone(), player.clone().add(d), () => {
+      orbit.minDistance = 1.5; orbit.maxDistance = 12;
+      mode = 'walk';
+      $('#cross').classList.remove('hide');
+      camera.rotation.set(pitch, yaw, 0);
+      lockPointer();
+    });
+  }
+}
+$('#back').addEventListener('click', back);
+$('#iuse').addEventListener('click', () => { if (insp) activate(insp.p); });
+
+// ---------- looking ----------
+function lockPointer() {
+  if (coarse || mode !== 'walk') return;
+  try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) {}
+}
+$('#go').addEventListener('click', () => { $('#start').classList.add('hide'); canvas.focus(); lockPointer(); });
+
+const turn = (dx, dy, k) => {
+  yaw -= dx * k;
+  pitch = Math.max(-1.45, Math.min(1.45, pitch - dy * k));
+};
+document.addEventListener('mousemove', e => {
+  if (document.pointerLockElement === canvas && mode === 'walk') turn(e.movementX, e.movementY, 0.0022);
+});
+let drag = null, moved = 0;
+canvas.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY }; moved = 0; });
+addEventListener('pointerup', () => { drag = null; });
+canvas.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  moved += Math.abs(dx) + Math.abs(dy);
+  drag = { x: e.clientX, y: e.clientY };
+  if (mode === 'walk' && document.pointerLockElement !== canvas) turn(-dx, -dy, 0.005);
+});
+canvas.addEventListener('click', e => {
+  if (!ready || moved > 6 || tween) return;
+  const locked = document.pointerLockElement === canvas;
+  const ndc = mode === 'walk' && locked ? centre : new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  const p = aim(ndc);
+  if (mode === 'inspect') {
+    if (INTERACTIVE(p)) { activate(p); return; }
+    if (!p || NO_ZOOM.includes(p.key)) { back(); return; }
+    if (insp && p.node !== insp.p.node) zoomTo(p);
+    return;
+  }
+  zoomTo(p);
+});
+
+// ---------- using things ----------
+const ray = new THREE.Raycaster();
+const centre = new THREE.Vector2(0, 0);
+function aim(ndc) {
+  ray.setFromCamera(ndc, camera);
+  ray.far = mode === 'walk' ? 4 : 30;
+  const hits = ray.intersectObjects(scene.children, true).filter(h => h.object.visible && h.object.isMesh);
+  for (const h of hits) {
+    let vis = true;
+    for (let p = h.object; p; p = p.parent) if (!p.visible) vis = false;
+    if (vis) return partOf(h.object);
+  }
+  return null;
+}
+const keys = {};
+addEventListener('keydown', e => {
+  if (dlgOpen()) { if (e.code === 'Escape') closeDlg(); return; }
+  if (e.target.tagName === 'BUTTON' && (e.code === 'Space' || e.code === 'Enter')) return;
+  keys[e.code] = true;
+  if (!ready) return;
+  if (e.code === 'Escape' && mode === 'inspect') back();
+  if (e.code === 'KeyE') activate(mode === 'inspect' && insp ? insp.p : aim(centre));
+  if (/^(Arrow|Space)/.test(e.code) && mode === 'walk') e.preventDefault();
+});
+addEventListener('keyup', e => { keys[e.code] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+
+const pad = { f: 0, s: 0 };
+document.querySelectorAll('#pad button').forEach(b => {
+  const k = b.dataset.k;
+  const set = v => { if (k === 'f') pad.f = v; if (k === 'b') pad.f = -v; if (k === 'l') pad.s = -v; if (k === 'r') pad.s = v; };
+  b.addEventListener('pointerdown', e => { e.preventDefault(); set(1); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => b.addEventListener(t, () => set(0)));
+});
+
+// ---------- loop ----------
+const timer = new THREE.Clock();
+let labelT = 0;
+function frame() {
+  requestAnimationFrame(frame);
+  const dt = Math.min(timer.getDelta(), 0.05);
+  if (ready) {
+    if (!stepTween(dt)) {
+      if (mode === 'walk') {
+        const f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) + pad.f;
+        const s = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + pad.s;
+        if (f || s) {
+          const sp = (keys.ShiftLeft || keys.ShiftRight ? 2.4 : 1.3) * dt / Math.hypot(f, s);
+          const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
+          tryMove((fx * f + rx * s) * sp, (fz * f + rz * s) * sp);
+        }
+        camera.position.copy(player);
+        camera.rotation.set(pitch, yaw, 0);
+      } else {
+        orbit.update();
+      }
+    }
+    tickClock();
+    if (fan) {
+      const run = fan.on && isOn('fan_outlet_switch_1');
+      fan.speed += ((run ? 14 : 0) - fan.speed) * Math.min(1, dt * 1.5);
+      fan.angle += fan.speed * dt;
+      fan.pivot.quaternion.setFromAxisAngle(fan.axis, fan.angle);
+    }
+    for (const k in sw) {
+      const s = sw[k], want = s.on ? 0.14 : -0.14;
+      s.a += (want - s.a) * Math.min(1, dt * 18);
+      s.pivot.quaternion.setFromAxisAngle(s.axis, s.a - 0.14);
+    }
+    updateWeather(dt);
+    if (door) {
+      const target = door.open ? door.max : 0;
+      door.angle += (target - door.angle) * Math.min(1, dt * 4);
+      door.pivot.rotation.y = door.angle;
+    }
+    if ((labelT += dt) > 0.12) {
+      labelT = 0;
+      if (mode === 'walk' && !tween) {
+        const p = aim(centre), el = $('#look');
+        if (p) {
+          const tip = tipFor(p);
+          const how = coarse ? ' · tap to zoom' : ' · click to zoom' + (tip ? ', E to use' : '');
+          el.textContent = p.label + (tip ? ' (' + tip.split(' · ')[0] + ')' : '') + (NO_ZOOM.includes(p.key) ? '' : how);
+          el.classList.toggle('on', !NO_ZOOM.includes(p.key));
+        } else el.classList.remove('on');
+      }
+      if (mode === 'inspect' && insp) {
+        const tip = tipFor(insp.p);
+        $('#itip').textContent = tip ? tip.split(' · ')[0] : (coarse ? 'Drag to look around it' : 'Drag to look around it · scroll to zoom');
+        $('#iuse').classList.toggle('hide', !tip);
+        $('#iuse').textContent = tip ? tip.split(' · ')[1].replace(/^./, ch => ch.toUpperCase()) : '';
+      }
+    }
+  }
+  renderer.render(scene, camera);
+}
+frame();
+}
+</script>
+</body>
+</html>
